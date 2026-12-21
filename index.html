@@ -69,7 +69,7 @@ section{min-height:100vh;padding-bottom:140px}
 
 /* 첫 화면 가운데 큰 버튼 하나 */
 .go{display:flex;flex-direction:column;align-items:center;gap:14px;padding:36px 24px 28px}
-.mic{width:156px;height:156px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 12px var(--blue-soft)}
+.mic{width:156px;height:156px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
 .mic:active{background:var(--blue-press);transform:scale(.97)}
 .mic svg.i{width:64px;height:64px;stroke-width:1.8}
 .go b{font-size:20px;font-weight:700;text-align:center}
@@ -79,6 +79,7 @@ section{min-height:100vh;padding-bottom:140px}
 .sec{padding:20px 0 4px}
 .sec h2{font-size:15px;font-weight:700;color:var(--sub);padding:0 24px 8px;display:flex;justify-content:space-between}
 .sec h2 em{font-style:normal;color:var(--mute);font-weight:600}
+.sec h2 .all{font-size:15px;font-weight:600;color:var(--blue-ink);min-height:32px}
 .row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 24px;text-align:left}
 button.row:active{background:var(--g50)}
 .row .tx{flex:1;min-width:0}
@@ -103,7 +104,7 @@ button.row:active{background:var(--g50)}
 
 /* 하단 버튼 */
 .cta{position:fixed;left:0;right:0;bottom:0;z-index:8;pointer-events:none}
-.cta-in{max-width:var(--w);margin:0 auto;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 78%,transparent);pointer-events:auto;display:flex;flex-direction:column;gap:4px}
+.cta-in{max-width:var(--w);margin:0 auto;padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:var(--bg);pointer-events:auto;display:flex;flex-direction:column;gap:4px}
 .btn{width:100%;min-height:56px;border-radius:16px;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.primary{background:var(--blue);color:var(--blue-on)}
 .btn.primary:active{background:var(--blue-press)}
@@ -210,7 +211,7 @@ button.row:active{background:var(--g50)}
   <!-- 1. 첫 화면 = 받아쓰기 -->
   <section id="home">
     <div id="ready">
-      <header class="nav"><span class="ttl">받아쓰기 공책</span><button class="nb" id="toSet">설정</button><button class="nb" data-go="#/notes">노트<span id="noteN"></span><svg class="i" style="width:18px;height:18px"><use href="#i-chev"/></svg></button></header>
+      <header class="nav"><span class="ttl">받아쓰기 공책</span><button class="nb" id="toSet">설정</button></header>
       <div class="hd"><h1 id="readyH"></h1><p id="readyP"></p></div>
       <div class="go">
         <button class="mic" id="startBtn" aria-labelledby="startLab"><svg class="i"><use href="#i-mic"/></svg></button>
@@ -218,14 +219,8 @@ button.row:active{background:var(--g50)}
         <button class="link" id="demoBtn">마이크 없이 미리 보기</button>
       </div>
       <div id="homeTasks"></div>
-      <div class="gap"></div>
-      <div class="sec"><h2>이렇게 적혀요</h2></div>
-      <div class="sample" aria-hidden="true" style="margin-top:4px">
-        <div class="ln">광합성은 잎의 엽록체에서 일어나요</div>
-        <div class="ln now"><span class="lab e">시험에 나올 말</span><br>이 부분은 기말고사에 꼭 나와요</div>
-        <div class="ln now"><span class="lab t">할 일, 금요일까지</span><br>관찰 보고서 제출하세요</div>
-      </div>
-      <p class="privacy">목소리는 저장하지 않고, 노트는 이 폰에만 남아요. 받아쓰기는 브라우저 기능을 써서 크롬에서는 구글 서버를 거쳐요.</p>
+      <div id="homeNotes"></div>
+      <p class="privacy">목소리는 저장하지 않아요. 노트는 이 폰에만 남아요.</p>
     </div>
 
     <div id="live" hidden>
@@ -305,6 +300,7 @@ function classify(t, name) {
   if (R.task.test(t)) return 't';
   return '';
 }
+const clean = t => t.replace(/^(그리고|그러니까|그럼|자|참고로|아|음|이제)\s+/, '');
 const LAB = { e: '시험에 나올 말', t: '할 일', n: '이름이 불렸어요' };
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -384,6 +380,7 @@ function toast(msg, kind = '', act) {
 
 /* ── 화면 이동 (폰 뒤로 가기가 자연스럽게) ── */
 $$('[data-go]').forEach(b => b.onclick = () => location.hash = b.dataset.go);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; // 뒤로 가도 화면 맨 위부터
 addEventListener('hashchange', route);
 function route() {
   if (S) return; // 받아쓰는 중에는 화면을 바꾸지 않아요
@@ -406,7 +403,7 @@ const openTasks = () => allTasks().filter(x => !x.n.done?.[x.i]).sort((a, b) => 
 function taskRow(n, i, l, from) {
   const done = !!n.done?.[i], d = dday(l.due);
   return `<button class="row${done ? ' done' : ''}" data-task="${n.id}:${i}" role="checkbox" aria-checked="${done}"><span class="ck">${ic('check')}</span>
-    <div class="tx"><b>${esc(l.text)}</b>${from ? `<span>${esc(titleOf(n))}, ${dayOf(n.id)}</span>` : ''}</div><span class="dd ${done ? '' : d.c}">${done ? '했어요' : d.t}</span></button>`;
+    <div class="tx"><b>${esc(clean(l.text))}</b>${from ? `<span>${esc(titleOf(n))}, ${dayOf(n.id)}</span>` : ''}</div><span class="dd ${done ? '' : d.c}">${done ? '했어요' : d.t}</span></button>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-task]'); if (!b) return;
@@ -414,14 +411,12 @@ document.addEventListener('click', e => {
   n.done = n.done || {}; n.done[i] = !n.done[i]; saveNotes(all);
   const on = n.done[i]; b.classList.toggle('done', on); b.setAttribute('aria-checked', on);
   const d = dday(n.lines[i].due), dd = b.querySelector('.dd'); dd.className = 'dd ' + (on ? '' : d.c); dd.textContent = on ? '했어요' : d.t;
-  if (on) toast('할 일 하나를 끝냈어요');
 });
 
 /* ── 1. 첫 화면: 무슨 서비스인지 한 줄, 누를 버튼 하나 ── */
 function drawHome() {
   $('#ready').hidden = false; $('#live').hidden = true;
   const N = loadNotes();
-  $('#noteN').textContent = N.length ? ` ${N.length}` : '';
   $('#readyH').textContent = '선생님 말을 받아 적고\n시험에 나올 말을 챙겨 줘요';
   if (SR) {
     $('#readyP').textContent = '수업이 끝나면 할 일과 빈칸 문제까지 정리돼요.';
@@ -431,6 +426,7 @@ function drawHome() {
     $('#startLab').textContent = '눌러서 미리 보기'; $('#demoBtn').hidden = true;
   }
   const open = openTasks();
+  $('#homeNotes').innerHTML = N.length ? `<div class="gap"></div><div class="sec"><h2>지난 노트${N.length > 3 ? ' <button class="all" data-go2="#/notes">전체 보기</button>' : ''}</h2>${N.slice(0, 3).map(noteRow).join('')}</div>` : '';
   $('#homeTasks').innerHTML = open.length ? `<div class="gap"></div><div class="sec"><h2>챙길 일 <em>${open.length}개</em></h2>${open.slice(0, 3).map(x => taskRow(x.n, x.i, x.l, true)).join('')}</div>` : '';
 }
 $('#toSet').onclick = () => {
@@ -606,18 +602,16 @@ function drawNote(n) {
   const T = idx('t'), E = idx('e'), N = idx('n'), Q = quizOf(n);
   const parts = [T.length ? `할 일 ${T.length}개` : '', E.length ? `시험에 나올 말 ${E.length}개` : ''].filter(Boolean);
   const head = parts.length ? `${parts.join('와 ')}를 챙겼어요` : `받아쓴 말 ${n.lines.length}줄을 노트에 담았어요`;
-  const kw = words(n).filter(w => n.lines.some(l => l.text.includes(w))).slice(0, 6);
   const show = fullOpen ? n.lines : n.lines.slice(0, 5);
   $('#noteBody').innerHTML = `
     <div class="hd"><small>${when(n.id)}, ${mins(n.len)}${n.mode === 'demo' ? ', 미리 보기' : ''}</small><h1>${head}</h1></div>
-    <div class="sec" style="padding-top:12px"><h2>무슨 수업이었어요?</h2><div class="chips" id="subjChips">${SUBJ.map(s => `<button class="chip" aria-pressed="${n.subj === s}">${s}</button>`).join('')}</div></div>
-    ${T.length ? `<div class="gap"></div><div class="sec"><h2>할 일 <em>다 하면 눌러요</em></h2>${T.map(([l, i]) => taskRow(n, i, l)).join('')}</div>` : ''}
-    ${E.length ? `<div class="gap"></div><div class="sec"><h2>시험에 나올 말</h2>${E.map(([l]) => `<div class="note-line"><p>${esc(l.text)}</p><time>${mmss(l.t)}</time></div>`).join('')}</div>` : ''}
+    ${T.length ? `<div class="gap"></div><div class="sec"><h2>할 일</h2>${T.map(([l, i]) => taskRow(n, i, l)).join('')}</div>` : ''}
+    ${E.length ? `<div class="gap"></div><div class="sec"><h2>시험에 나올 말</h2>${E.map(([l]) => `<div class="note-line"><p>${esc(clean(l.text))}</p><time>${mmss(l.t)}</time></div>`).join('')}</div>` : ''}
     ${N.length ? `<div class="gap"></div><div class="sec"><h2>이름이 불렸어요</h2>${N.map(([l]) => `<div class="note-line"><p>${esc(l.text)}</p><time>${mmss(l.t)}</time></div>`).join('')}</div>` : ''}
-    ${kw.length ? `<div class="gap"></div><div class="sec"><h2>자주 나온 낱말</h2><div class="kws">${kw.map(w => `<span>${esc(w)}</span>`).join('')}</div></div>` : ''}
     ${n.photos?.length ? `<div class="gap"></div><div class="sec"><h2>칠판 사진</h2><div class="photos">${n.photos.map(p => `<img src="${p}" alt="찍은 칠판">`).join('')}</div></div>` : ''}
     <div class="gap"></div><div class="sec"><h2>받아쓴 말 <em>${n.lines.length}줄</em></h2>${show.map(l => `<div class="note-line"><p style="font-weight:500">${esc(l.text)}</p><time>${mmss(l.t)}</time></div>`).join('')}
       ${n.lines.length > 5 ? `<button class="more" id="fullBtn">${fullOpen ? '접기' : `${n.lines.length - 5}줄 더 보기`}</button>` : ''}</div>
+    <div class="gap"></div><div class="sec" ><h2>과목</h2><div class="chips" id="subjChips">${SUBJ.map(s => `<button class="chip" aria-pressed="${n.subj === s}">${s}</button>`).join('')}</div></div>
     <div class="gap"></div><div class="sec">
       <button class="row" id="dlBtn"><div class="tx"><b>글 파일로 받기</b><span>할 일, 시험에 나올 말, 받아쓴 말을 한 파일로 받아요</span></div><svg class="i chev"><use href="#i-chev"/></svg></button>
       <button class="row del" id="delBtn"><div class="tx"><b>노트 지우기</b></div></button></div>`;
@@ -643,17 +637,22 @@ function download(n) {
 }
 
 /* ── 3. 노트 목록 ── */
+function noteRow(n, sameDay) {
+  const e = cnt(n, 'e'), t = cnt(n, 't'), info = [sameDay ? timeOf(n.id) : when(n.id), e ? `시험 ${e}개` : '', t ? `할 일 ${t}개` : ''].filter(Boolean).join(', ');
+  return `<button class="row" data-note="${n.id}"><div class="tx"><b>${esc(titleOf(n))}${n.mode === 'demo' ? ' (미리 보기)' : ''}</b><span>${info}</span></div><svg class="i chev"><use href="#i-chev"/></svg></button>`;
+}
 function drawNotes() {
   const N = loadNotes(), open = openTasks();
   if (!N.length) { $('#notesBody').innerHTML = `<div class="hd"><h1>아직 노트가 없어요</h1><p>받아쓰기를 끝내면 여기에 노트가 쌓여요.</p></div>`; return; }
   const groups = {};
   N.forEach(n => { const k = dayOf(n.id); (groups[k] = groups[k] || []).push(n); });
   $('#notesBody').innerHTML = (open.length ? `<div class="sec"><h2>챙길 일 <em>${open.length}개</em></h2>${open.map(x => taskRow(x.n, x.i, x.l, true)).join('')}</div><div class="gap"></div>` : '') +
-    Object.entries(groups).map(([day, L]) => `<div class="sec"><h2>${day}</h2>${L.map(n => {
-      const e = cnt(n, 'e'), t = cnt(n, 't'), info = [timeOf(n.id), e ? `시험 ${e}개` : '', t ? `할 일 ${t}개` : '', mins(n.len)].filter(Boolean).join(', ');
-      return `<button class="row" data-note="${n.id}"><div class="tx"><b>${esc(titleOf(n))}${n.mode === 'demo' ? ' (미리 보기)' : ''}</b><span>${info}</span></div><svg class="i chev"><use href="#i-chev"/></svg></button>`;
-    }).join('')}</div>`).join('');
+    Object.entries(groups).map(([day, L]) => `<div class="sec"><h2>${day}</h2>${L.map(n => noteRow(n, true)).join('')}</div>`).join('');
 }
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go2]'); if (g) { location.hash = g.dataset.go2; return; }
+  const b = e.target.closest('#homeNotes [data-note]'); if (b) location.hash = '#/note/' + b.dataset.note;
+});
 $('#notesBody').onclick = e => { const b = e.target.closest('[data-note]'); if (b) location.hash = '#/note/' + b.dataset.note; };
 
 /* ── 4. 빈칸 문제: 한 화면에 한 문제 ── */
